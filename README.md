@@ -47,14 +47,16 @@ Baixe os resultados antes de trocar de automação no menu: os uploads e resulta
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `Resumo_Producao_SIA_MM-AAAA.xlsx` | Quantidades e valores por prestador |
-| `GR_Procedimentos_SIA.xlsx` | Quantidades e valores por procedimento |
+| `SIA_Comparativo_Prestadores.xlsx` | Quantidades e valores por prestador |
+| `SIA_Procedimentos.xlsx` | Quantidades e valores por procedimento |
 | `SIA_OCIs.xlsx` | Procedimentos do grupo 09 e descrição SIGTAP |
 | `OCI_Procedimentos_e_Valores.xlsx` | Base OCI e compatibilidades da tabela SIGTAP |
-| `OCI_Producao_Prestadores.xlsx` | DADOS_OCI, Vl_SIGTAP, Vl_APAC_SIGTAP, Total_Terceiros |
-| `Resumo da Produção Hospitalar.xlsx` | Aba SIHD_Prestadores |
+| `SIA_OCIs - Terceiros.xlsx` | DADOS_OCI, Vl_SIGTAP, Vl_APAC_SIGTAP, Total_Terceiros |
+| `SIHD_Comparativo_Prestadores.xlsx` | Aba SIHD_Prestadores |
 | `SIHD_Internacoes.xlsx` | Total Municipios e Total Prestador; Outros = Sem filtro − Eletivo − Urgência |
-| `SIHD_AIHs_Procedimentos.xlsx` | Aba AIHs do demonstrativo analítico |
+| `SIHD_PMAE.xlsx` | Aba AIHs do demonstrativo analítico, com descrição completa do procedimento obtida na SIGTAP pelo código |
+
+No `SIHD_PMAE.xlsx`, a coluna `Procedimento` utiliza o nome de `tb_procedimento.txt` da competência, substituindo a descrição abreviada no PDF. Se algum código não existir na tabela ou não possuir descrição, o processamento informa os códigos para conferência e não disponibiliza um resultado incompleto. Códigos, AIHs, valores e as conferências dos totais do PDF são preservados.
 
 ## Dados e validação
 

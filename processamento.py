@@ -91,6 +91,11 @@ def excel(abas):
                 ws.write_string(0, idx, str(coluna), cabecalho)
                 formato = dinheiro if pd.api.types.is_float_dtype(df[coluna]) else texto if pd.api.types.is_object_dtype(df[coluna]) else None
                 ws.set_column(idx, idx, min(48, max(14, len(str(coluna)) + 3)), formato)
+            if nome == 'AIHs' and 'Procedimento' in df.columns:
+                descricao = writer.book.add_format({'num_format': '@', 'text_wrap': True, 'valign': 'top'})
+                ws.set_column(df.columns.get_loc('Procedimento'), df.columns.get_loc('Procedimento'), 80, descricao)
+                for linha, valor in enumerate(df['Procedimento'], 1):
+                    ws.set_row(linha, max(30, ((len(str(valor)) + 69) // 70) * 15))
             # Os identificadores continuam como texto, incluindo zeros à esquerda.
             if nome == 'Total_Terceiros' and not df.empty:
                 for idx, row in df.iterrows():
@@ -180,13 +185,13 @@ def processar(pasta_sigtap, comp, arquivos, nomes=None, progresso=None):
     resumo = juntar(
         resumo_sia.processar_rsp_sintetico(arquivos['rsprocqt'], 'quantidade', mapa, comp),
         resumo_sia.processar_rsp_sintetico(arquivos['rsproced'], 'valor', mapa, comp), CHAVES)
-    saidas[f'Resumo_Producao_SIA_{comp.replace("/", "-")}.xlsx'] = excel({'Sheet1': resumo})
+    saidas['SIA_Comparativo_Prestadores.xlsx'] = excel({'Sheet1': resumo})
     chaves_gr = ['Processamento'] + CHAVES + ['Tipo Reg.', 'Procedimento', 'Grupo Proc.']
     procedimentos = juntar(gr.processar_raprocqt(arquivos['raprocqt'], comp, mapa),
                            gr.processar_raproced(arquivos['raproced'], comp, mapa), chaves_gr)
     if not procedimentos['Procedimento'].str.fullmatch(r'\d{10}').all():
         raise ValueError('RAPROCED/RAPROCQT: código de procedimento inválido.')
-    saidas['GR_Procedimentos_SIA.xlsx'] = excel({'Sheet1': procedimentos})
+    saidas['SIA_Procedimentos.xlsx'] = excel({'Sheet1': procedimentos})
 
     etapa('SIA: SIGTAP e produção OCI')
     base = oci.gerar_base_oci_procedimentos_e_valores(fontes_sigtap)
@@ -230,7 +235,7 @@ def processar(pasta_sigtap, comp, arquivos, nomes=None, progresso=None):
     vl = oci.aplicar_percentual_vl_sigtap(vl, vl_apac)
     terceiros = oci.montar_aba_total_terceiros(dados, vl)
     finais = oci.organizar_abas_finais(dados, vl, vl_apac, terceiros)
-    saidas['OCI_Producao_Prestadores.xlsx'] = excel(dict(zip(
+    saidas['SIA_OCIs - Terceiros.xlsx'] = excel(dict(zip(
         ['DADOS_OCI', 'Vl_SIGTAP', 'Vl_APAC_SIGTAP', 'Total_Terceiros'], finais)))
 
     etapa('SIHD: produção hospitalar')
@@ -239,15 +244,21 @@ def processar(pasta_sigtap, comp, arquivos, nomes=None, progresso=None):
     conferir_comp(hospital, 'COMP', comp, 'Resumo SIHD')
     for coluna in ['Compl. Federal', 'TOTAL']:
         hospital[coluna] = hospital[coluna].map(float)
-    saidas['Resumo da Produção Hospitalar.xlsx'] = excel({'SIHD_Prestadores': hospital})
+    saidas['SIHD_Comparativo_Prestadores.xlsx'] = excel({'SIHD_Prestadores': hospital})
     etapa('SIHD: procedência e AIHs')
     saidas['SIHD_Internacoes.xlsx'] = excel(internacoes(arquivos, comp))
     aihs = pmae.processar_pdf(BytesIO(arquivos['pmae']))
     conferir_comp(aihs, 'Comp', comp, 'Procedência Analítico')
     if aihs.duplicated(['Comp', 'CNES', 'AIH']).any():
         raise ValueError('Existem AIHs repetidas no relatório analítico.')
+    nomes_completos = aihs['Cod. Procedimento'].map(descricoes)
+    ausentes = nomes_completos.isna() | nomes_completos.fillna('').str.strip().eq('')
+    if ausentes.any():
+        codigos = ', '.join(sorted(aihs.loc[ausentes, 'Cod. Procedimento'].unique()))
+        raise ValueError(f'SIHD_PMAE: procedimentos sem descrição no SIGTAP da competência: {codigos}. Confira tb_procedimento.txt.')
+    aihs['Procedimento'] = nomes_completos
     aihs['Valor'] = aihs['Valor'].map(float)
-    saidas['SIHD_AIHs_Procedimentos.xlsx'] = excel({'AIHs': aihs})
+    saidas['SIHD_PMAE.xlsx'] = excel({'AIHs': aihs})
     if not mapa:
         avisos.append('Nomes de estabelecimentos obtidos dos relatórios e dos cadastros já existentes nas automações.')
     return saidas, avisos

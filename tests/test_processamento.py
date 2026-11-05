@@ -7,7 +7,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 from openpyxl import load_workbook
 from streamlit.testing.v1 import AppTest
-from processamento import processar, compactar, validar_competencia, validar_sigtap, internacoes, excel
+from processamento import processar, compactar, validar_competencia, validar_sigtap, internacoes, excel, texto_pdf
 import pandas as pd
 
 
@@ -103,7 +103,10 @@ class ProcessamentoTest(unittest.TestCase):
         for nome, dados in saidas.items():
             wb = load_workbook(BytesIO(dados))
             self.assertGreater(wb.active.max_row, 1, nome)
-        oci = load_workbook(BytesIO(saidas['OCI_Producao_Prestadores.xlsx']))
+        self.assertEqual(set(saidas), {'SIA_Comparativo_Prestadores.xlsx', 'SIA_Procedimentos.xlsx',
+            'SIA_OCIs.xlsx', 'OCI_Procedimentos_e_Valores.xlsx', 'SIA_OCIs - Terceiros.xlsx',
+            'SIHD_Comparativo_Prestadores.xlsx', 'SIHD_Internacoes.xlsx', 'SIHD_PMAE.xlsx'})
+        oci = load_workbook(BytesIO(saidas['SIA_OCIs - Terceiros.xlsx']))
         self.assertEqual(oci.sheetnames, ['DADOS_OCI', 'Vl_SIGTAP', 'Vl_APAC_SIGTAP', 'Total_Terceiros'])
         intern = load_workbook(BytesIO(saidas['SIHD_Internacoes.xlsx']))
         linhas = list(intern['Total Municipios'].values)
@@ -111,8 +114,9 @@ class ProcessamentoTest(unittest.TestCase):
         outros = next(l for l in linhas[1:] if l[cabecalho.index('Tipo de Atendimento')] == 'Outros Tipos')
         self.assertEqual(outros[cabecalho.index('Qtde. de AIHs')], 1)
         self.assertEqual(outros[cabecalho.index('Valor')], 100)
-        aih = load_workbook(BytesIO(saidas['SIHD_AIHs_Procedimentos.xlsx']))
+        aih = load_workbook(BytesIO(saidas['SIHD_PMAE.xlsx']))
         self.assertEqual(aih['AIHs']['I2'].value, '0301010010')
+        self.assertEqual(aih['AIHs']['J2'].value, 'CONSULTA TESTE')
         with ZipFile(BytesIO(compactar(saidas))) as zipfile:
             self.assertEqual(set(zipfile.namelist()), set(saidas))
 
@@ -133,6 +137,26 @@ class ProcessamentoTest(unittest.TestCase):
     def test_sigtap_upload_incompleto(self):
         with self.assertRaisesRegex(ValueError, 'rl_procedimento_compativel.txt'):
             validar_sigtap({'tb_procedimento.txt': b'teste'}, '09/2026')
+
+    def test_pmae_nome_completo_da_sigtap(self):
+        nome_completo = 'CONSULTA ESPECIALIZADA COM DESCRICAO COMPLETA QUE NAO CABE NA COLUNA DO PDF ORIGINAL E DEVE SER PRESERVADA INTEGRALMENTE'
+        tabela = self.pasta / 'tb_procedimento.txt'
+        linhas = tabela.read_text(encoding='latin-1').splitlines()
+        linhas[1] = linhas[1][:10] + nome_completo.ljust(250) + linhas[1][260:]
+        tabela.write_text('\n'.join(linhas), encoding='latin-1')
+        saidas, _ = processar(str(self.pasta), '09/2026', self.arquivos)
+        ws = load_workbook(BytesIO(saidas['SIHD_PMAE.xlsx']))['AIHs']
+        self.assertEqual(ws['J2'].value, nome_completo)
+        self.assertEqual(ws['I2'].value, '0301010010')
+        self.assertEqual(ws['H2'].value, '3526000000001')
+        self.assertEqual(ws['K2'].value, 20)
+        self.assertTrue(ws['J2'].alignment.wrap_text)
+
+    def test_pmae_codigo_ausente_na_sigtap(self):
+        texto = texto_pdf(self.arquivos['pmae']).replace('0301010010', '0399999999')
+        self.arquivos['pmae'] = pdf(texto)
+        with self.assertRaisesRegex(ValueError, 'SIHD_PMAE.*0399999999'):
+            processar(str(self.pasta), '09/2026', self.arquivos)
 
     def test_sigtap_upload_competencias_diferentes(self):
         sigtap = {nome: (self.pasta / nome).read_bytes() for nome in
@@ -159,7 +183,7 @@ class ProcessamentoTest(unittest.TestCase):
         for key in ('raproced', 'raprocqt'):
             self.arquivos[key] = self.arquivos[key].replace(b'202609', b'202608')
         saidas, _ = processar(str(self.pasta), '09/2026', self.arquivos)
-        ws = load_workbook(BytesIO(saidas['GR_Procedimentos_SIA.xlsx'])).active
+        ws = load_workbook(BytesIO(saidas['SIA_Procedimentos.xlsx'])).active
         self.assertEqual(ws['A2'].value, '09/2026')
         self.assertEqual(ws['D2'].value, '08/2026')
 
