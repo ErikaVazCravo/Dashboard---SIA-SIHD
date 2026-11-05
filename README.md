@@ -1,6 +1,6 @@
 # Dashboard SIA + SIHD
 
-Aplicação Streamlit local que reúne as sete automações existentes. Os scripts originais foram preservados; as funções migradas estão em `processadores/` e o encadeamento está em `processamento.py`.
+Aplicação Streamlit para uso local ou online que reúne as sete automações existentes. Os scripts originais foram preservados; as funções migradas estão em `processadores/` e o encadeamento está em `processamento.py`.
 
 A opção **UPAs · FAA**, no menu lateral, reúne também a automação `Contagem Procedimentos UPAs FAA.py`. Ela pode ser utilizada sozinha, sem SIGTAP e sem os relatórios SIA/SIHD, inclusive quando o aplicativo está hospedado no Streamlit.
 
@@ -23,7 +23,7 @@ O aplicativo abre no navegador em `http://localhost:8501`. Mantenha o terminal a
 ## Usar
 
 1. Informe a competência/processamento no formato MM/AAAA.
-2. Informe o caminho da pasta SIGTAP descompactada da mesma competência. Ela deve conter `tb_procedimento.txt` e `rl_procedimento_compativel.txt` diretamente.
+2. Em **Enviar arquivos**, selecione `tb_procedimento.txt` e `rl_procedimento_compativel.txt` dentro da pasta SIGTAP descompactada da competência. Os arquivos são lidos em memória. Para execução local, também é possível selecionar **Pasta local** e informar o caminho da pasta que contém diretamente esses dois arquivos. Um site hospedado não tem acesso a caminhos `C:\...` do computador do usuário.
 3. Envie um arquivo em cada um dos cinco campos SIA e dos cinco campos SIHD, conforme os rótulos e filtros. Os relatórios SIA devem ser os textos originais de largura fixa, incluindo extensões mensais; os SIHD devem ser PDFs com texto selecionável e todos os estabelecimentos.
 4. Opcionalmente, envie `Nomes_estabelecimentos.txt`, com CNES de sete dígitos seguido do nome em cada linha. Sem ele, os nomes vêm dos relatórios e dos cadastros SIHD das automações.
 5. Clique em **Processar e gerar todos os arquivos** e baixe o ZIP ou as planilhas individuais.

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 from openpyxl import load_workbook
 from streamlit.testing.v1 import AppTest
-from processamento import processar, compactar, validar_competencia, internacoes, excel
+from processamento import processar, compactar, validar_competencia, validar_sigtap, internacoes, excel
 import pandas as pd
 
 
@@ -120,6 +120,31 @@ class ProcessamentoTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'competência'):
             processar(str(self.pasta), '08/2026', self.arquivos)
 
+    def test_sigtap_upload_processa_tudo_sem_acesso_ao_disco(self):
+        sigtap = {nome: (self.pasta / nome).read_bytes() for nome in
+            ('tb_procedimento.txt', 'rl_procedimento_compativel.txt')}
+        with (patch('builtins.open', side_effect=AssertionError('Acesso ao disco')),
+              patch('io.open', side_effect=AssertionError('Acesso ao disco'))):
+            saidas, _ = processar(sigtap, '09/2026', self.arquivos)
+        self.assertEqual(len(saidas), 8)
+        ws = load_workbook(BytesIO(saidas['SIA_OCIs.xlsx'])).active
+        self.assertEqual(ws['H2'].value, 'OCI TESTE')
+
+    def test_sigtap_upload_incompleto(self):
+        with self.assertRaisesRegex(ValueError, 'rl_procedimento_compativel.txt'):
+            validar_sigtap({'tb_procedimento.txt': b'teste'}, '09/2026')
+
+    def test_sigtap_upload_competencias_diferentes(self):
+        sigtap = {nome: (self.pasta / nome).read_bytes() for nome in
+            ('tb_procedimento.txt', 'rl_procedimento_compativel.txt')}
+        sigtap['rl_procedimento_compativel.txt'] = sigtap['rl_procedimento_compativel.txt'].replace(b'202609', b'202608')
+        with self.assertRaisesRegex(ValueError, 'competência de rl_procedimento_compativel'):
+            validar_sigtap(sigtap, '09/2026')
+
+    def test_pasta_inexistente_orienta_upload(self):
+        with self.assertRaisesRegex(ValueError, 'Enviar arquivos'):
+            validar_sigtap(str(self.pasta / 'nao_existe'), '09/2026')
+
     def test_diferenca_negativa(self):
         self.arquivos['sem_filtro'] = self.arquivos['eletivo']
         with self.assertRaisesRegex(ValueError, 'excede'):
@@ -156,11 +181,26 @@ class ProcessamentoTest(unittest.TestCase):
     def test_interface(self):
         app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py')).run()
         self.assertFalse(app.exception)
-        self.assertEqual(len(app.get('file_uploader')), 11)
+        self.assertEqual(len(app.get('file_uploader')), 13)
         self.assertTrue(app.button[1].disabled)
         app.session_state['resultados'] = {'exemplo.xlsx': b'teste'}
         app.button[0].click().run()
         self.assertFalse(app.exception)
+        with self.assertRaises(KeyError):
+            app.session_state['resultados']
+
+    def test_interface_pasta_local_e_upload(self):
+        app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py')).run()
+        self.assertEqual(app.radio[0].value, 'Enviar arquivos')
+        app.radio[0].set_value('Pasta local').run()
+        self.assertFalse(app.exception)
+        self.assertEqual(len(app.get('file_uploader')), 11)
+        self.assertEqual(len(app.text_input), 2)
+        app.session_state['resultados'] = {'teste.xlsx': b'teste'}
+        app.radio[0].set_value('Enviar arquivos').run()
+        self.assertFalse(app.exception)
+        self.assertEqual(len(app.get('file_uploader')), 13)
+        self.assertEqual(len(app.text_input), 1)
         with self.assertRaises(KeyError):
             app.session_state['resultados']
 

@@ -30,18 +30,33 @@ def validar_competencia(comp):
     return comp.strip()
 
 
-def validar_sigtap(pasta, comp):
-    pasta = Path(pasta.strip().strip('"')).expanduser()
-    if not pasta.is_dir():
-        raise ValueError('A pasta SIGTAP não existe neste computador. Informe a pasta descompactada.')
-    for nome in ('tb_procedimento.txt', 'rl_procedimento_compativel.txt'):
-        if not (pasta / nome).is_file():
-            raise ValueError(f'Não foi encontrado {nome} na pasta SIGTAP informada.')
-    tabela = oci.carregar_tb_procedimento(pasta / 'tb_procedimento.txt')
+def validar_sigtap(fonte, comp):
+    """Aceita uploads em memória ou uma pasta acessível pelo processo local."""
+    obrigatorios = ('tb_procedimento.txt', 'rl_procedimento_compativel.txt')
+    if isinstance(fonte, dict):
+        fontes = fonte
+        for nome in obrigatorios:
+            if not fontes.get(nome):
+                raise ValueError(f'Envie o arquivo SIGTAP {nome}.')
+    else:
+        pasta = Path(str(fonte).strip().strip('"')).expanduser()
+        if not pasta.is_dir():
+            raise ValueError('A pasta SIGTAP não foi encontrada no computador que executa a aplicação. '
+                             'No site, selecione "Enviar arquivos" e envie os dois TXT da SIGTAP.')
+        fontes = {nome: pasta / nome for nome in obrigatorios}
+        for nome, caminho in fontes.items():
+            if not caminho.is_file():
+                raise ValueError(f'Não foi encontrado {nome} na pasta SIGTAP informada.')
+    tabela = oci.carregar_tb_procedimento(fontes['tb_procedimento.txt'])
     esperado = comp[3:] + comp[:2]
     if tabela.empty or set(tabela['DT_COMPETENCIA']) != {esperado}:
         raise ValueError('A competência de tb_procedimento.txt não corresponde à competência informada.')
-    return pasta
+    relacoes = oci.carregar_rl_procedimento_compativel(fontes['rl_procedimento_compativel.txt'])
+    if relacoes.empty:
+        raise ValueError('rl_procedimento_compativel.txt não contém relações OCI válidas. Confira o arquivo SIGTAP enviado.')
+    if set(relacoes['DT_COMPETENCIA']) != {esperado}:
+        raise ValueError('A competência de rl_procedimento_compativel.txt não corresponde à competência informada.')
+    return fontes
 
 
 def mapa_estabelecimentos(fonte=None):
@@ -154,7 +169,7 @@ def processar(pasta_sigtap, comp, arquivos, nomes=None, progresso=None):
     faltantes = [label for key, label in RELATORIOS.items() if not arquivos.get(key)]
     if faltantes:
         raise ValueError('Selecione todos os relatórios: ' + '; '.join(faltantes))
-    pasta = validar_sigtap(pasta_sigtap, comp)
+    fontes_sigtap = validar_sigtap(pasta_sigtap, comp)
     mapa = mapa_estabelecimentos(nomes)
     saidas, avisos = {}, []
     def etapa(texto):
@@ -174,13 +189,13 @@ def processar(pasta_sigtap, comp, arquivos, nomes=None, progresso=None):
     saidas['GR_Procedimentos_SIA.xlsx'] = excel({'Sheet1': procedimentos})
 
     etapa('SIA: SIGTAP e produção OCI')
-    base = oci.gerar_base_oci_procedimentos_e_valores(str(pasta))
+    base = oci.gerar_base_oci_procedimentos_e_valores(fontes_sigtap)
     conferir_comp(base, 'Comp.', comp, 'Relações SIGTAP')
     if base[['Nome_Proc_Principal', 'Nome_Proc_Secundario', 'Vl_Proc_Principal', 'Vl_Proc_Secundario']].isna().any().any():
         raise ValueError('Há procedimentos compatíveis ausentes na tabela SIGTAP.')
     saidas['OCI_Procedimentos_e_Valores.xlsx'] = excel({'Sheet1': base})
     principais = procedimentos[procedimentos['Grupo Proc.'] == '09'].copy()
-    descricoes = oci_principais.ler_tb_procedimento(pasta / 'tb_procedimento.txt')
+    descricoes = oci_principais.ler_tb_procedimento(fontes_sigtap['tb_procedimento.txt'])
     principais['Descr. Proced.'] = principais['Procedimento'].map(descricoes).fillna('')
     if (principais['Descr. Proced.'] == '').any():
         raise ValueError('Há procedimentos OCI do SIA ausentes no SIGTAP.')

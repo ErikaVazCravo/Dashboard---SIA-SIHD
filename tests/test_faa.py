@@ -93,6 +93,6 @@ class FaaTest(unittest.TestCase):
         self.assertEqual(app.session_state['resultados'], {'sia.xlsx': b'original'})
         app.sidebar.radio[0].set_value('SIA + SIHD').run()
         self.assertFalse(app.exception)
-        self.assertEqual(len(app.get('file_uploader')), 11)
+        self.assertEqual(len(app.get('file_uploader')), 13)
         with self.assertRaises(KeyError):
             app.session_state['resultados']

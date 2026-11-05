@@ -275,8 +275,12 @@ def carregar_tb_procedimento(caminho_tb):
     return df
 
 def gerar_base_oci_procedimentos_e_valores(pasta_sigtap):
-    caminho_rl = os.path.join(pasta_sigtap, 'rl_procedimento_compativel.txt')
-    caminho_tb = os.path.join(pasta_sigtap, 'tb_procedimento.txt')
+    if isinstance(pasta_sigtap, dict):
+        caminho_rl = pasta_sigtap['rl_procedimento_compativel.txt']
+        caminho_tb = pasta_sigtap['tb_procedimento.txt']
+    else:
+        caminho_rl = os.path.join(pasta_sigtap, 'rl_procedimento_compativel.txt')
+        caminho_tb = os.path.join(pasta_sigtap, 'tb_procedimento.txt')
     df_rl = carregar_rl_procedimento_compativel(caminho_rl)
     df_tb = carregar_tb_procedimento(caminho_tb)
     if df_rl.empty:
