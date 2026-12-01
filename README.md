@@ -62,6 +62,8 @@ Na coluna `Procedimento`, é utilizado o nome de `tb_procedimento.txt` da compet
 
 ## Dados e validação
 
+Na leitura numérica dos relatórios SIA, caracteres de controle de impressão (como DC2, `0x12`) são removidos somente depois do recorte dos campos, preservando as posições fixas das colunas. Valores numéricos não reconhecidos interrompem o processamento em vez de serem convertidos silenciosamente em zero.
+
 Entradas, planilhas e ZIP são mantidos somente em memória da sessão, sem banco de dados, cache de dados, arquivos temporários ou gravação de resultados na pasta SIGTAP. O download salva no destino escolhido pelo navegador. A leitura da SIGTAP é somente leitura. A aplicação fica acessível apenas no computador local por padrão; estatísticas de uso do Streamlit estão desativadas. O botão de limpeza remove as referências da sessão e troca os campos de upload; isso não promete apagamento físico imediato de RAM pelo sistema operacional.
 
 Os nomes dos arquivos seguem a tabela de resultados acima; as abas e as colunas das automações são preservadas. As regras de extração e cálculo das automações foram reaproveitadas, com encadeamento em memória e verificações de competência, identificação dos relatórios e diferenças negativas nas internações. O resumo hospitalar e o demonstrativo analítico mantêm as conferências de subtotais dos scripts originais. Os relatórios SIA e a procedência sintética ainda dependem dos layouts fixos das automações; mudança de layout exige revisão e conferência com os relatórios originais. A formatação dos resumos foi padronizada; a produção OCI mantém os destaques da automação.

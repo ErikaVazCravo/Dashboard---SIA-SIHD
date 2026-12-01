@@ -1,5 +1,5 @@
 """Regras migradas de Resumo da Producao Ambulatorial.py; leitura sem interface e sem persistencia."""
-from .comum import abrir_texto
+from .comum import abrir_texto, quantidade_sia, valor_sia
 import os
 import re
 import sys
@@ -17,28 +17,10 @@ def limpar_texto_excel(valor):
     return valor
 
 def parse_quantidade(valor):
-    if valor is None:
-        return 0
-    valor = str(valor).strip()
-    if not valor:
-        return 0
-    valor = valor.replace('.', '').replace(' ', '').replace(',', '.')
-    try:
-        return int(float(valor))
-    except:
-        return 0
+    return quantidade_sia(valor)
 
 def parse_valor(valor):
-    if valor is None:
-        return 0.0
-    valor = str(valor).strip()
-    if not valor:
-        return 0.0
-    valor = valor.replace('.', '').replace(' ', '').replace(',', '.')
-    try:
-        return round(float(valor), 2)
-    except:
-        return 0.0
+    return valor_sia(valor)
 
 def obter_nome_estabelecimento(cnes, nome_relatorio, mapa):
     cnes = limpar_cnes(cnes)

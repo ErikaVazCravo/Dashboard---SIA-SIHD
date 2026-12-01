@@ -1,5 +1,5 @@
 """Regras migradas de Gr Procedimentos - Quantitativos e Valores.py; leitura sem interface e sem persistencia."""
-from .comum import abrir_texto
+from .comum import abrir_texto, quantidade_sia, valor_sia
 import os
 import re
 import sys
@@ -26,28 +26,10 @@ def clean_excel_string(s):
     return s
 
 def parse_int_from_field(s):
-    if s is None:
-        return 0
-    s = str(s).strip()
-    if not s:
-        return 0
-    s = s.replace('.', '').replace(' ', '').replace(',', '.')
-    try:
-        return int(float(s))
-    except:
-        return 0
+    return quantidade_sia(s)
 
 def parse_float_from_field(s):
-    if s is None:
-        return 0.0
-    s = str(s).strip()
-    if not s:
-        return 0.0
-    s = s.replace('.', '').replace(' ', '').replace(',', '.')
-    try:
-        return round(float(s), 2)
-    except:
-        return 0.0
+    return valor_sia(s)
 
 def obter_nome_estabelecimento(cnes, nome_relatorio, mapa):
     cnes = limpar_cnes(cnes)
