@@ -81,6 +81,9 @@ for coluna, titulo, chaves in [
             arquivos[chave] = st.file_uploader(RELATORIOS[chave],
                 type=None if chave in list(RELATORIOS)[:5] else ['pdf'],
                 accept_multiple_files=False, key=f'entrada_{chave}_{geracao}', on_change=invalidar)
+            if chave == 'pmae':
+                st.caption('Envie o demonstrativo analítico geral, sem filtros e com todos os estabelecimentos. '
+                           'Para o SIHD_PMAE, o aplicativo seleciona somente as AIHs cujo quinto dígito, contado da esquerda, é 5.')
 
 with st.expander('Nomes de estabelecimentos — opcional'):
     st.write('Se você utiliza Nomes_estabelecimentos.txt, envie aqui para manter a padronização dos nomes. Sem esse arquivo, serão usados os nomes dos relatórios e das automações SIHD.')

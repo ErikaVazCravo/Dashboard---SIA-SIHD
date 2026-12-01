@@ -18,7 +18,7 @@ RELATORIOS = {
     'sem_filtro': 'Demonstrativo de Procedência — SEM FILTRO',
     'eletivo': 'Demonstrativo de Procedência — INTERNAÇÃO / ELETIVO',
     'urgencia': 'Demonstrativo de Procedência — INTERNAÇÃO / URGÊNCIA',
-    'pmae': 'Procedência Analítico — FAEC: Programa Agora Tem Especialistas / Componente Cirúrgico',
+    'pmae': 'Procedência Analítico — SEM FILTROS (SIHD_PMAE: AIHs com 5º dígito 5)',
 }
 CHAVES = ['ANO', 'Mes', 'Competencia', 'CNES', 'Prestador']
 MEDIDAS = ['Qtd. Apres.', 'Qtd. Aprov.', 'Vlr. Apres.', 'Vlr. Aprov.']
@@ -251,8 +251,15 @@ def processar(pasta_sigtap, comp, arquivos, nomes=None, progresso=None):
     conferir_comp(aihs, 'Comp', comp, 'Procedência Analítico')
     if aihs.duplicated(['Comp', 'CNES', 'AIH']).any():
         raise ValueError('Existem AIHs repetidas no relatório analítico.')
+    total_geral = len(aihs)
+    aihs = pmae.selecionar_aihs_quinto_digito_5(aihs)
+    avisos.append(f'SIHD_PMAE: {len(aihs)} de {total_geral} AIHs selecionadas pelo quinto dígito igual a 5. '
+                  'Os totais do relatório geral foram conferidos antes da seleção.')
+    if aihs.empty:
+        avisos.append('SIHD_PMAE sem registros: nenhuma AIH do relatório possui o quinto dígito igual a 5. '
+                      'A planilha foi gerada somente com os cabeçalhos.')
     nomes_completos = aihs['Cod. Procedimento'].map(descricoes)
-    ausentes = nomes_completos.isna() | nomes_completos.fillna('').str.strip().eq('')
+    ausentes = nomes_completos.isna() | nomes_completos.fillna('').astype(str).str.strip().eq('')
     if ausentes.any():
         codigos = ', '.join(sorted(aihs.loc[ausentes, 'Cod. Procedimento'].unique()))
         raise ValueError(f'SIHD_PMAE: procedimentos sem descrição no SIGTAP da competência: {codigos}. Confira tb_procedimento.txt.')

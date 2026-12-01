@@ -69,7 +69,7 @@ def dados_teste(pasta):
         return pdf('\n'.join(['DEMONSTRATIVO DE PROCEDÊNCIA', 'Competência: 09/2026',
             'CNES 2082527', 'MUN. ORIGEM', f'350320 ARARAQUARA Cirúrgico {qtd} {valor} {valor}', 'Total do CNES']))
     analitico = '\n'.join(['DEMONSTRATIVO DE PROCEDÊNCIA ANALÍTICO', 'Competência: 09/2026',
-        f'350320 ARARAQUARA / SP 3526000000001 {secundario} - CONSULTA TESTE MÉDIA FAEC 2082527 - SANTA CASA 20,00',
+        f'350320 ARARAQUARA / SP 3526500000001 {secundario} - CONSULTA TESTE MÉDIA FAEC 2082527 - SANTA CASA 20,00',
         'QTD TOTAL DE AIH 1', 'TOTAL DO MUNICIPIO DE ORIGEM 20,00',
         'TOTAL DO MUNICIPIO EXECUTANTE 1 20,00 0,00 0,00 0,00 20,00'])
     return dict(rsproced=sint_v.encode(), rsprocqt=sint_q.encode(), raproced=anal_v.encode(),
@@ -148,7 +148,7 @@ class ProcessamentoTest(unittest.TestCase):
         ws = load_workbook(BytesIO(saidas['SIHD_PMAE.xlsx']))['AIHs']
         self.assertEqual(ws['J2'].value, nome_completo)
         self.assertEqual(ws['I2'].value, '0301010010')
-        self.assertEqual(ws['H2'].value, '3526000000001')
+        self.assertEqual(ws['H2'].value, '3526500000001')
         self.assertEqual(ws['K2'].value, 20)
         self.assertTrue(ws['J2'].alignment.wrap_text)
 
@@ -157,6 +157,38 @@ class ProcessamentoTest(unittest.TestCase):
         self.arquivos['pmae'] = pdf(texto)
         with self.assertRaisesRegex(ValueError, 'SIHD_PMAE.*0399999999'):
             processar(str(self.pasta), '09/2026', self.arquivos)
+
+    def analitico_misto(self, total='60,00'):
+        # Apenas a AIH com quinto dígito 5 deve exigir descrição na SIGTAP.
+        return pdf('\n'.join(['DEMONSTRATIVO DE PROCEDÊNCIA ANALÍTICO', 'Competência: 09/2026',
+            '350320 ARARAQUARA / SP 3526100000001 0399999999 - OUTRO MEDIA MAC 2082527 - SANTA CASA 10,00',
+            '350320 ARARAQUARA / SP 3526500000001 0301010010 - CONSULTA ABREVIADA MEDIA FAEC 2082527 - SANTA CASA 20,00',
+            '350320 ARARAQUARA / SP 3526600000001 0399999999 - OUTRO MEDIA FAEC 2082527 - SANTA CASA 30,00',
+            'QTD TOTAL DE AIH 3', f'TOTAL DO MUNICIPIO DE ORIGEM {total}',
+            f'TOTAL DO MUNICIPIO EXECUTANTE 3 10,00 50,00 0,00 0,00 {total}']))
+
+    def test_pmae_seleciona_quinto_digito_apos_conferir_geral(self):
+        self.arquivos['pmae'] = self.analitico_misto()
+        saidas, avisos = processar(str(self.pasta), '09/2026', self.arquivos)
+        ws = load_workbook(BytesIO(saidas['SIHD_PMAE.xlsx']))['AIHs']
+        self.assertEqual(ws.max_row, 2)
+        self.assertEqual(ws['H2'].value, '3526500000001')
+        self.assertEqual(ws['J2'].value, 'CONSULTA TESTE')
+        self.assertEqual(ws['K2'].value, 20)
+        self.assertTrue(any('1 de 3 AIHs' in aviso for aviso in avisos))
+
+    def test_pmae_confere_totais_das_aihs_excluidas(self):
+        self.arquivos['pmae'] = self.analitico_misto(total='20,00')
+        with self.assertRaisesRegex(ValueError, 'subtotal'):
+            processar(str(self.pasta), '09/2026', self.arquivos)
+
+    def test_pmae_sem_quinto_digito_5_gera_cabecalhos(self):
+        self.arquivos['pmae'] = pdf(texto_pdf(self.arquivos['pmae']).replace('3526500000001', '3526100000001'))
+        saidas, avisos = processar(str(self.pasta), '09/2026', self.arquivos)
+        ws = load_workbook(BytesIO(saidas['SIHD_PMAE.xlsx']))['AIHs']
+        self.assertEqual(ws.max_row, 1)
+        self.assertEqual(ws['H1'].value, 'AIH')
+        self.assertTrue(any('nenhuma AIH' in aviso for aviso in avisos))
 
     def test_sigtap_upload_competencias_diferentes(self):
         sigtap = {nome: (self.pasta / nome).read_bytes() for nome in

@@ -93,3 +93,11 @@ def interpretar_linhas(linhas):
 
 def processar_pdf(caminho_pdf):
     return interpretar_linhas(extrair_texto_pdf(caminho_pdf))
+
+
+def selecionar_aihs_quinto_digito_5(resultado):
+    """Aplica a regra de seleção somente após conferir o relatório completo."""
+    numeros = resultado['AIH'].astype(str)
+    if not numeros.str.fullmatch(r'\d{13}').all():
+        raise ValueError('SIHD_PMAE: número de AIH inválido; são esperados 13 dígitos.')
+    return resultado.loc[numeros.str[4].eq('5')].copy()

@@ -54,9 +54,11 @@ Baixe os resultados antes de trocar de automação no menu: os uploads e resulta
 | `SIA_OCIs - Terceiros.xlsx` | DADOS_OCI, Vl_SIGTAP, Vl_APAC_SIGTAP, Total_Terceiros |
 | `SIHD_Comparativo_Prestadores.xlsx` | Aba SIHD_Prestadores |
 | `SIHD_Internacoes.xlsx` | Total Municipios e Total Prestador; Outros = Sem filtro − Eletivo − Urgência |
-| `SIHD_PMAE.xlsx` | Aba AIHs do demonstrativo analítico, com descrição completa do procedimento obtida na SIGTAP pelo código |
+| `SIHD_PMAE.xlsx` | Aba AIHs selecionadas do demonstrativo analítico geral pelo quinto dígito igual a 5, com descrição completa do procedimento obtida na SIGTAP pelo código |
 
-No `SIHD_PMAE.xlsx`, a coluna `Procedimento` utiliza o nome de `tb_procedimento.txt` da competência, substituindo a descrição abreviada no PDF. Se algum código não existir na tabela ou não possuir descrição, o processamento informa os códigos para conferência e não disponibiliza um resultado incompleto. Códigos, AIHs, valores e as conferências dos totais do PDF são preservados.
+Para `SIHD_PMAE.xlsx`, envie o **Demonstrativo de Procedência Analítico geral, sem filtros**, contendo todos os estabelecimentos. Primeiro são extraídos e conferidos os registros e subtotais do relatório completo. Em seguida, são selecionadas apenas as AIHs cujo **quinto dígito, contado da esquerda para a direita, é 5**, conforme a regra operacional solicitada. Não é aplicado um filtro adicional de financiamento ou procedimento. A interface informa as quantidades lida e selecionada. Se nenhuma AIH atender à regra, a planilha é gerada com os cabeçalhos e um aviso.
+
+Na coluna `Procedimento`, é utilizado o nome de `tb_procedimento.txt` da competência, substituindo a descrição abreviada no PDF. Se algum código selecionado não existir na tabela ou não possuir descrição, o processamento informa os códigos para conferência e não disponibiliza um resultado incompleto. Códigos, AIHs e valores dos registros selecionados são preservados. A soma do resultado selecionado pode diferir do total geral do PDF; a conferência com o total geral é feita antes da seleção.
 
 ## Dados e validação
 
